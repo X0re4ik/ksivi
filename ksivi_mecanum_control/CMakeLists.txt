@@ -27,6 +27,7 @@ set(
   src/mecanum_controller_node.cpp
   src/mecanum_inverse_kinematics.cpp
   src/parameter_descriptors.cpp
+  src/limits.cpp
 )
 
 

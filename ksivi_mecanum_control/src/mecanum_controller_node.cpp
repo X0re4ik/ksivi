@@ -4,6 +4,7 @@
 #include <memory>
 #include <vector>
 
+#include "ksivi_mecanum_control/limits.hpp"
 #include "ksivi_mecanum_control/mecanum_inverse_kinematics.hpp"
 #include "ksivi_mecanum_control/parameter_descriptors.hpp"
 
@@ -14,6 +15,10 @@ constexpr std::chrono::milliseconds kMotorSpeedPeriod{50};
 constexpr double kDefaultWheelRadius = 0.05;
 constexpr double kDefaultWheelTrack = 0.25;
 constexpr double kDefaultWheelBase = 0.25;
+
+constexpr double kDefaultMaxLinear = 0.5;
+constexpr double kDefaultMaxRot = 2.0;
+constexpr double kDefaultMaxWheelSpeed = 15.0;
 
 MecanumControllerNode::MecanumControllerNode()
     : rclcpp::Node("mecanum_controller"),
@@ -26,9 +31,12 @@ MecanumControllerNode::MecanumControllerNode()
       motor_speed_publisher_(
           this->create_publisher<std_msgs::msg::Float32MultiArray>(
               "/motor_speeds", kDefaultQoS)),
-      motor_speed_timer_(this->create_wall_timer(kMotorSpeedPeriod, [this] {
-        SendToMotorSpeedPublisher(last_velocity_);
-      })) {
+      motor_speed_timer_(this->create_wall_timer(
+          kMotorSpeedPeriod,
+          [this] { SendToMotorSpeedPublisher(last_velocity_); })),
+      max_linear_(kDefaultMaxLinear),
+      max_rot_(kDefaultMaxRot),
+      max_wheel_speed_(kDefaultMaxWheelSpeed) {
   this->declare_parameter("wheel_radius", kDefaultWheelRadius,
                           GetDescriptorWheelRadius());
   this->declare_parameter("wheel_track", kDefaultWheelTrack,
@@ -36,9 +44,19 @@ MecanumControllerNode::MecanumControllerNode()
   this->declare_parameter("wheel_base", kDefaultWheelBase,
                           GetDescriptorWheelBase());
 
+  this->declare_parameter("max_linear", kDefaultMaxLinear,
+                          GetDescriptorMaxLinear());
+  this->declare_parameter("max_rot", kDefaultMaxRot, GetDescriptorMaxRot());
+  this->declare_parameter("max_wheel_speed", kDefaultMaxWheelSpeed,
+                          GetDescriptorMaxWheelSpeed());
+
   auto wheel_radius = this->get_parameter("wheel_radius").as_double();
   auto wheel_track = this->get_parameter("wheel_track").as_double();
   auto wheel_base = this->get_parameter("wheel_base").as_double();
+
+  max_linear_ = this->get_parameter("max_linear").as_double();
+  max_rot_ = this->get_parameter("max_rot").as_double();
+  max_wheel_speed_ = this->get_parameter("max_wheel_speed").as_double();
 
   mecanum_inverse_kinematics_ =
       MakeMecanumInverseKinematics(wheel_radius, wheel_track, wheel_base);
@@ -50,16 +68,21 @@ void MecanumControllerNode::SendToMotorSpeedPublisher(
     const ChassisVelocity& vel) {
   constexpr int kThrottle = 5000;
 
-  auto wheel_velocities =
-      mecanum_inverse_kinematics_->ComputeWheelVelocities(vel);
+  auto velocities_with_clamp = ClampInput(vel, max_linear_, max_rot_);
+  auto wheel_velocities = mecanum_inverse_kinematics_->ComputeWheelVelocities(
+      velocities_with_clamp);
+
+  auto wheel_velocities_with_clamp =
+      ClampWheelSpeed(wheel_velocities, max_wheel_speed_);
 
   // Send Array float values with speed wheels to /motor_speeds
   // Порядок колёс в Float32MultiArray: [FL, FR, BL, BR]
   std_msgs::msg::Float32MultiArray float_array_msg;
-  std::vector<float> data = {static_cast<float>(wheel_velocities.front_left),
-                             static_cast<float>(wheel_velocities.front_right),
-                             static_cast<float>(wheel_velocities.back_left),
-                             static_cast<float>(wheel_velocities.back_right)};
+  std::vector<float> data = {
+      static_cast<float>(wheel_velocities_with_clamp.front_left),
+      static_cast<float>(wheel_velocities_with_clamp.front_right),
+      static_cast<float>(wheel_velocities_with_clamp.back_left),
+      static_cast<float>(wheel_velocities_with_clamp.back_right)};
 
   RCLCPP_INFO_THROTTLE(
       this->get_logger(), *this->get_clock(), kThrottle,

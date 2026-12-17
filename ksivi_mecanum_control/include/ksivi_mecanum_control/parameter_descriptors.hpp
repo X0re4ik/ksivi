@@ -11,6 +11,10 @@ ParameterDescriptorType GetDescriptorWheelRadius();
 ParameterDescriptorType GetDescriptorWheelBase();
 ParameterDescriptorType GetDescriptorWheelTrack();
 
+ParameterDescriptorType GetDescriptorMaxLinear();
+ParameterDescriptorType GetDescriptorMaxRot();
+ParameterDescriptorType GetDescriptorMaxWheelSpeed();
+
 }  // namespace ksivi_mecanum_control
 
 #endif  // KSIVI_MECANUM_CONTROL_PARAMETER_DESCRIPTORS_HPP_

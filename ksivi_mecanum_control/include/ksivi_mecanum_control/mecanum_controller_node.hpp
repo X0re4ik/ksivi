@@ -26,6 +26,10 @@ class MecanumControllerNode : public rclcpp::Node {
   rclcpp::TimerBase::SharedPtr motor_speed_timer_;
   MecanumInverseKinematicsPtr mecanum_inverse_kinematics_;
   ChassisVelocity last_velocity_;
+
+  double max_linear_;
+  double max_rot_;
+  double max_wheel_speed_;
 };
 
 using MecanumControllerNodePtr = std::shared_ptr<MecanumControllerNode>;
