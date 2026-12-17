@@ -7,6 +7,7 @@
 #include "ksivi_mecanum_control/limits.hpp"
 #include "ksivi_mecanum_control/mecanum_inverse_kinematics.hpp"
 #include "ksivi_mecanum_control/parameter_descriptors.hpp"
+#include "ksivi_mecanum_control/watchdog.hpp"
 
 namespace ksivi_mecanum_control {
 
@@ -19,6 +20,8 @@ constexpr double kDefaultWheelBase = 0.25;
 constexpr double kDefaultMaxLinear = 0.5;
 constexpr double kDefaultMaxRot = 2.0;
 constexpr double kDefaultMaxWheelSpeed = 15.0;
+
+constexpr int kMaxPeriodWithoutUpdate = 5;
 
 MecanumControllerNode::MecanumControllerNode()
     : rclcpp::Node("mecanum_controller"),
@@ -36,7 +39,8 @@ MecanumControllerNode::MecanumControllerNode()
           [this] { SendToMotorSpeedPublisher(last_velocity_); })),
       max_linear_(kDefaultMaxLinear),
       max_rot_(kDefaultMaxRot),
-      max_wheel_speed_(kDefaultMaxWheelSpeed) {
+      max_wheel_speed_(kDefaultMaxWheelSpeed),
+      cmd_timeout_(std::chrono::seconds(kMaxPeriodWithoutUpdate)) {
   this->declare_parameter("wheel_radius", kDefaultWheelRadius,
                           GetDescriptorWheelRadius());
   this->declare_parameter("wheel_track", kDefaultWheelTrack,
@@ -62,13 +66,27 @@ MecanumControllerNode::MecanumControllerNode()
       MakeMecanumInverseKinematics(wheel_radius, wheel_track, wheel_base);
 
   last_velocity_ = ChassisVelocity{.vx = 0, .vy = 0, .wz = 0};
+  last_command_time_ = this->now();
 }
 
 void MecanumControllerNode::SendToMotorSpeedPublisher(
     const ChassisVelocity& vel) {
   constexpr int kThrottle = 5000;
 
-  auto velocities_with_clamp = ClampInput(vel, max_linear_, max_rot_);
+  auto local_vel = vel;
+  auto update_period = static_cast<double>(cmd_timeout_.count());
+
+  // Проверка, если данные по скорости не обновляются более update_period секунд
+  // - остановиться
+  if (IsCommandStale(last_command_time_, this->now(), update_period)) {
+    RCLCPP_WARN_THROTTLE(
+        this->get_logger(), *this->get_clock(), kThrottle,
+        "Speed data has not been updated for the last %f seconds",
+        update_period);
+    local_vel = ChassisVelocity{.vx = 0, .vy = 0, .wz = 0};
+  }
+
+  auto velocities_with_clamp = ClampInput(local_vel, max_linear_, max_rot_);
   auto wheel_velocities = mecanum_inverse_kinematics_->ComputeWheelVelocities(
       velocities_with_clamp);
 
@@ -97,6 +115,7 @@ void MecanumControllerNode::CmdVelSubscriptionCallback(
     geometry_msgs::msg::Twist msg) {
   last_velocity_ = ChassisVelocity{
       .vx = msg.linear.x, .vy = msg.linear.y, .wz = msg.angular.z};
+  last_command_time_ = this->now();
 }
 
 MecanumControllerNodePtr MakeMecanumControllerNode() {

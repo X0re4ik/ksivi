@@ -28,6 +28,7 @@ set(
   src/mecanum_inverse_kinematics.cpp
   src/parameter_descriptors.cpp
   src/limits.cpp
+  src/watchdog.cpp
 )
 
 

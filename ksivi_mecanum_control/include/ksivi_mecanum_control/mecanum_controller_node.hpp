@@ -1,6 +1,7 @@
 #ifndef KSIVI_MECANUM_CONTROL_MECANUM_CONTROLLER_NODE_HPP_
 #define KSIVI_MECANUM_CONTROL_MECANUM_CONTROLLER_NODE_HPP_
 
+#include <chrono>
 #include <geometry_msgs/msg/twist.hpp>
 #include <memory>
 #include <rclcpp/rclcpp.hpp>
@@ -30,6 +31,12 @@ class MecanumControllerNode : public rclcpp::Node {
   double max_linear_;
   double max_rot_;
   double max_wheel_speed_;
+
+  // Временная точка последнего обновления переменной last_velocity_ (watchdog)
+  rclcpp::Time last_command_time_;
+
+  // Максимальный период без обновления last_velocity_ в секундах
+  std::chrono::seconds cmd_timeout_;
 };
 
 using MecanumControllerNodePtr = std::shared_ptr<MecanumControllerNode>;
