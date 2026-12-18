@@ -5,6 +5,7 @@
 
 #include <iostream>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace ksivi_teleop_bridge {
@@ -97,7 +98,6 @@ void MQTTClient::Stop() {
 }
 
 void MQTTClient::OnConnect(mosquitto* mosq, void* obj, int return_code) {
-  std::cerr << "OnConnect" << '\n';
   if (obj == nullptr) {
     return;
   }
@@ -122,12 +122,27 @@ void MQTTClient::OnConnect(mosquitto* mosq, void* obj, int return_code) {
   }
 }
 
-void MQTTClient::OnMessage(mosquitto* /*mosq*/, void* /*obj*/,
+void MQTTClient::SetMessageCallback(MessageCallback callback) {
+  local_client_info_.on_message = std::move(callback);
+}
+
+void MQTTClient::OnMessage(mosquitto* /*mosq*/, void* obj,
                            const mosquitto_message* msg) {
-  std::cout << "Топик: " << msg->topic << " | Данные: "
-            << std::string(static_cast<const char*>(msg->payload),
-                           msg->payloadlen)
-            << "\n";
+  if (obj == nullptr || msg == nullptr) {
+    return;
+  }
+
+  auto* client_info_obj = static_cast<LocalClientInfo*>(obj);
+  if (!client_info_obj->on_message) {
+    return;
+  }
+
+  std::string_view payload;
+  if (msg->payload != nullptr && msg->payloadlen > 0) {
+    payload = std::string_view(static_cast<const char*>(msg->payload),
+                               static_cast<std::size_t>(msg->payloadlen));
+  }
+  client_info_obj->on_message(payload);
 }
 
 MQTTClientPtr GetMQTTClient(std::string client_id,

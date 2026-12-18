@@ -1,0 +1,11 @@
+{
+  "json.schemas": [
+    {
+      "fileMatch": [
+        "**/ksivi_teleop_bridge/docs/examples/*.json",
+        "**/protocol.example*.json"
+      ],
+      "url": "./ksivi_teleop_bridge/docs/protocol.schema.json"
+    }
+  ]
+}

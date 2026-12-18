@@ -5,6 +5,7 @@
 #include <memory>
 #include <rclcpp/rclcpp.hpp>
 #include <string>
+#include <string_view>
 
 #include "ksivi_teleop_bridge/mqtt_client.hpp"
 
@@ -15,6 +16,8 @@ class TeleopBridgeNode : public rclcpp::Node {
   TeleopBridgeNode();
 
  private:
+  void HandleMqttMessage(std::string_view payload);
+
   // Сюда MQTT-клиент будет публиковать команды, принятые от оператора.
   rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_publisher_;
 

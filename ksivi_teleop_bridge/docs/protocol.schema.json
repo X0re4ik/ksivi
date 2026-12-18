@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/X0re4ik/ksivi/blob/master/ksivi_teleop_bridge/docs/protocol.schema.json",
+  "title": "KSIVI Teleop MQTT Protocol",
+  "description": "Контракт JSON-сообщений между оператором (телефон/веб/фронтенд) и роботом. Транспорт: MQTT (TLS), топик задаётся параметром mqtt_topic (по умолчанию 'ksivi/robot/cmd'). Все величины в СИ: м/с, рад/с. Сообщения без поля type или с неизвестным type должны игнорироваться.",
+  "oneOf": [
+    { "$ref": "#/$defs/CmdVel" },
+    { "$ref": "#/$defs/Ping" },
+    { "$ref": "#/$defs/Pong" },
+    { "$ref": "#/$defs/Telemetry" }
+  ],
+  "$defs": {
+    "Timestamp": {
+      "type": "integer",
+      "description": "Метка времени Unix, миллисекунды (Date.now() в JS). Необязательна, но помогает отлаживать задержки.",
+      "minimum": 0
+    },
+    "Sequence": {
+      "type": "integer",
+      "description": "Необязательный монотонно растущий номер пакета (0, 1, 2, ...). Помогает замечать потери и дубли.",
+      "minimum": 0
+    },
+    "CmdVel": {
+      "type": "object",
+      "description": "Команда движения шасси. Отправляется оператором в топик робота с частотой 10–20 Гц, пока робот должен ехать. Если поток команд прекратился, watchdog робота через cmd_timeout переводит колёса в нули. Перед разрывом соединения отправьте нулевую команду (vx=vy=wz=0). Выход за диапазоны безопасно ограничивается роботом (кламп), но фронтенд должен придерживаться указанных границ.",
+      "additionalProperties": false,
+      "required": ["type", "vx", "vy", "wz"],
+      "properties": {
+        "type": { "const": "cmd_vel" },
+        "vx": {
+          "type": "number",
+          "description": "Линейная скорость вперёд(+)/назад(-), м/с. Ограничение робота: ±max_linear (по умолчанию 0.5).",
+          "minimum": -0.5,
+          "maximum": 0.5
+        },
+        "vy": {
+          "type": "number",
+          "description": "Линейная скорость влево(+)/вправо(-) (страйф), м/с. Ограничение робота: ±max_linear (по умолчанию 0.5).",
+          "minimum": -0.5,
+          "maximum": 0.5
+        },
+        "wz": {
+          "type": "number",
+          "description": "Угловая скорость поворота против часовой(+)/по часовой(-), рад/с. Ограничение робота: ±max_rot (по умолчанию 2.0).",
+          "minimum": -2.0,
+          "maximum": 2.0
+        },
+        "seq": { "$ref": "#/$defs/Sequence" },
+        "ts": { "$ref": "#/$defs/Timestamp" }
+      },
+      "examples": [
+        { "type": "cmd_vel", "vx": 0.3, "vy": 0.0, "wz": 0.0, "seq": 1 },
+        { "type": "cmd_vel", "vx": 0.0, "vy": 0.5, "wz": 0.0, "seq": 2 },
+        { "type": "cmd_vel", "vx": 0.0, "vy": 0.0, "wz": 0.5, "seq": 3 },
+        { "type": "cmd_vel", "vx": 0.0, "vy": 0.0, "wz": 0.0, "seq": 4 }
+      ]
+    },
+    "Ping": {
+      "type": "object",
+      "description": "Проверка связи оператор → робот. Робот отвечает Pong. Можно отправлять раз в 1–2 с, чтобы проверять живость канала.",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "ping" },
+        "id": {
+          "type": "string",
+          "description": "Необязательный идентификатор запроса; возвращается в Pong как есть."
+        },
+        "ts": { "$ref": "#/$defs/Timestamp" }
+      },
+      "examples": [
+        { "type": "ping", "id": "42", "ts": 1734540000000 }
+      ]
+    },
+    "Pong": {
+      "type": "object",
+      "description": "Ответ робота на Ping.",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "pong" },
+        "id": {
+          "type": "string",
+          "description": "Идентификатор из соответствующего Ping."
+        },
+        "ts": { "$ref": "#/$defs/Timestamp" }
+      },
+      "examples": [
+        { "type": "pong", "id": "42", "ts": 1734540000012 }
+      ]
+    },
+    "Telemetry": {
+      "type": "object",
+      "description": "Телеметрия робота для оператора (расширение, в текущей версии может не отправляться).",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "telemetry" },
+        "seq": { "$ref": "#/$defs/Sequence" },
+        "ts": { "$ref": "#/$defs/Timestamp" },
+        "pose": {
+          "type": "object",
+          "description": "Положение шасси в одометрии, СИ (м, рад).",
+          "additionalProperties": false,
+          "properties": {
+            "x": { "type": "number", "description": "м" },
+            "y": { "type": "number", "description": "м" },
+            "yaw": { "type": "number", "description": "рад" }
+          }
+        },
+        "velocity": {
+          "type": "object",
+          "description": "Текущая скорость шасси, СИ.",
+          "additionalProperties": false,
+          "properties": {
+            "vx": { "type": "number", "description": "м/с" },
+            "vy": { "type": "number", "description": "м/с" },
+            "wz": { "type": "number", "description": "рад/с" }
+          }
+        },
+        "watchdog": {
+          "type": "string",
+          "enum": ["ok", "stale"],
+          "description": "ok — команды свежие; stale — команда устарела и колёса остановлены."
+        },
+        "battery": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Заряд батареи, %."
+        }
+      },
+      "examples": [
+        {
+          "type": "telemetry",
+          "seq": 10,
+          "ts": 1734540000000,
+          "pose": { "x": 1.2, "y": -0.3, "yaw": 0.5 },
+          "velocity": { "vx": 0.3, "vy": 0.0, "wz": 0.0 },
+          "watchdog": "ok",
+          "battery": 87
+        }
+      ]
+    }
+  }
+}

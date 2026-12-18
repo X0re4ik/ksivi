@@ -74,8 +74,12 @@ TeleopBridgeNode::TeleopBridgeNode()
       this->get_parameter("mqtt_topic").as_string()};
 
   mqtt_client_ptr_ = GetMQTTClient("test", std::move(mqqt_connect_info));
+  mqtt_client_ptr_->SetMessageCallback(
+      [this](std::string_view payload) { HandleMqttMessage(payload); });
   mqtt_client_ptr_->Connect();
+  RCLCPP_INFO(this->get_logger(), "Connect to MQTT success");
   mqtt_client_ptr_->Run();
+  RCLCPP_INFO(this->get_logger(), "Listen topic thread success");
 }
 
 TeleopBridgeNodePtr MakeTeleopBridgeNode() {

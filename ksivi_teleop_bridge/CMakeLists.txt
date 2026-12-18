@@ -26,10 +26,19 @@ pkg_check_modules(MOSQUITTO REQUIRED IMPORTED_TARGET libmosquitto)
 set(
   KSIVI_TELEOP_BRIDGE_CORE_SOURCE
   src/teleop_bridge_node.cpp
+  src/teleop_bridge_callback.cpp
   src/parameter_descriptors.cpp
   src/mqtt_client.cpp
   src/mqtt_exceptions.cpp
 )
+
+
+message(STATUS "[INFO] Load external dependence with FetchContent")
+include(FetchContent)
+fetchcontent_declare(json URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz)
+fetchcontent_makeavailable(json)
+message(DEBUG "json_POPULATED=${json_POPULATED}")
+message(STATUS "[INFO] json 🟢")
 
 add_library(
   ${PROJECT_NAME}_core
@@ -53,6 +62,7 @@ ament_target_dependencies(
 target_link_libraries(
   ${PROJECT_NAME}_core
   PkgConfig::MOSQUITTO
+  nlohmann_json::nlohmann_json
 )
 
 add_executable(

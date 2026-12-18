@@ -1,0 +1,9 @@
+{
+  "type": "telemetry",
+  "seq": 10,
+  "ts": 1734540000000,
+  "pose": { "x": 1.2, "y": -0.3, "yaw": 0.5 },
+  "velocity": { "vx": 0.3, "vy": 0.0, "wz": 0.0 },
+  "watchdog": "ok",
+  "battery": 87
+}

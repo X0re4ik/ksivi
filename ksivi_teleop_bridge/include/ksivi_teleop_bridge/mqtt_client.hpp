@@ -2,9 +2,11 @@
 #define KSIVI_TELEOP_BRIDGE_MQTT_CLIENT_HPP_
 
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 
 #include "ksivi_teleop_bridge/common.hpp"
 #include "ksivi_teleop_bridge/mqtt_exceptions.hpp"
@@ -14,6 +16,8 @@ struct mosquitto_message;
 
 namespace ksivi_teleop_bridge {
 
+using MessageCallback = std::function<void(std::string_view)>;
+
 struct LocalClientInfo {
   std::string client_id;
   std::string topic;
@@ -22,6 +26,9 @@ struct LocalClientInfo {
   // ОС для обработки ошибок
   std::string error_msg_;
   int error_code_ = -1;
+
+  // Пользовательский обработчик входящих сообщений (задаётся до Run()).
+  MessageCallback on_message;
 };
 
 struct MQTTConnectInfo {
@@ -60,6 +67,9 @@ class MQTTClient final {
   void Connect();
   void Run();
   void Stop();
+
+  // Задать обработчик входящих сообщений. Вызывать до Run().
+  void SetMessageCallback(MessageCallback callback);
 
   ConnectionStatus GetStatus() const;
 
