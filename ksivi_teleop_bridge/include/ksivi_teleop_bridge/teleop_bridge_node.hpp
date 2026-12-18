@@ -4,6 +4,9 @@
 #include <geometry_msgs/msg/twist.hpp>
 #include <memory>
 #include <rclcpp/rclcpp.hpp>
+#include <string>
+
+#include "ksivi_teleop_bridge/mqtt_client.hpp"
 
 namespace ksivi_teleop_bridge {
 
@@ -14,6 +17,12 @@ class TeleopBridgeNode : public rclcpp::Node {
  private:
   // Сюда MQTT-клиент будет публиковать команды, принятые от оператора.
   rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_publisher_;
+
+  std::string mqtt_ca_cert_;
+  std::string mqtt_public_cert_;
+  std::string mqtt_private_cert_;
+
+  MQTTClientPtr mqtt_client_ptr_;
 };
 
 using TeleopBridgeNodePtr = std::shared_ptr<TeleopBridgeNode>;

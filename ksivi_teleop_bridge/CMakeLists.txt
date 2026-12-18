@@ -18,15 +18,17 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(rcl_interfaces REQUIRED)
 
-# MQTT-клиент (libmosquitto). Перед использованием раскомментировать блок и
-# установить пакет: sudo apt install libmosquitto-dev mosquitto-clients
-# find_package(PkgConfig REQUIRED)
-# pkg_check_modules(MOSQUITTO REQUIRED IMPORTED_TARGET libmosquitto)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(MOSQUITTO REQUIRED IMPORTED_TARGET libmosquitto)
 
 set(
   KSIVI_TELEOP_BRIDGE_CORE_SOURCE
   src/teleop_bridge_node.cpp
+  src/parameter_descriptors.cpp
+  src/mqtt_client.cpp
+  src/mqtt_exceptions.cpp
 )
 
 add_library(
@@ -45,13 +47,13 @@ ament_target_dependencies(
   ${PROJECT_NAME}_core
   rclcpp
   geometry_msgs
+  rcl_interfaces
 )
 
-# target_link_libraries(
-#   ${PROJECT_NAME}_core
-#   PUBLIC
-#   PkgConfig::MOSQUITTO
-# )
+target_link_libraries(
+  ${PROJECT_NAME}_core
+  PkgConfig::MOSQUITTO
+)
 
 add_executable(
   teleop_bridge

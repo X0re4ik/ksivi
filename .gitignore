@@ -52,3 +52,8 @@ qtcreator-*
 
 # Catkin custom files
 CATKIN_IGNORE
+# MQTT broker: тестовые секреты и данные не коммитим
+ksivi_teleop_bridge/docker/mqtt-broker/mosquitto/certs/*.key
+ksivi_teleop_bridge/docker/mqtt-broker/mosquitto/certs/*.csr
+ksivi_teleop_bridge/docker/mqtt-broker/mosquitto/log/
+ksivi_teleop_bridge/docker/mqtt-broker/mosquitto/data/

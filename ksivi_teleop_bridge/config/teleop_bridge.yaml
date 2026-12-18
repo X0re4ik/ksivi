@@ -1,5 +1,9 @@
 teleop_bridge:
   ros__parameters:
+    mqtt_client_id: test_ksivi_teleop_bridge
     mqtt_host: localhost
-    mqtt_port: 1883
+    mqtt_port: 8883
     mqtt_topic: ksivi/robot/cmd
+    mqtt_ca_cert: ksivi_teleop_bridge/docker/mqtt-broker/mosquitto/certs/ca.crt
+    mqtt_public_cert: ksivi_teleop_bridge/docker/mqtt-broker/mosquitto/certs/client1.crt
+    mqtt_private_cert: ksivi_teleop_bridge/docker/mqtt-broker/mosquitto/certs/client1.key
